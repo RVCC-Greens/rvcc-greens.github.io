@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RVCC Conditions · Staff Update</title>
+<link rel="icon" href="rvcc-logo.png">
+<style>
+:root{--navy:#262262;--gold:#D5CD8A;--gold-dark:#8C7F35;--linen:#F6F3EA;--ink:#22222E;--muted:#6A6A78;--line:#E3DFD2;--warn:#A9781B;--stop:#B3362E;--ok:#2E7D4F;--serif:"Bitstream Charter",Charter,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--linen);color:var(--ink);font:16px/1.45 Inter,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:18px 14px 60px}
+header{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
+header img{height:44px}
+.club{font-family:var(--serif);font-variant:small-caps;letter-spacing:.08em;color:var(--navy);font-size:1.15rem}
+.sub{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dark);font-weight:700}
+.card{background:#fff;border-radius:6px;padding:12px 16px;margin:14px 0;box-shadow:0 1px 2px rgba(38,34,98,.08)}
+h2{font-family:var(--serif);font-variant:small-caps;color:var(--navy);font-size:1.1rem;margin:2px 0 10px}
+label{display:block;font-weight:650;color:var(--navy);font-size:.9rem;margin:10px 0 3px}
+input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #cfcab9;border-radius:5px;background:#fff}
+textarea{min-height:90px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-weight:650;border:0;border-radius:6px;padding:12px;cursor:pointer;color:#fff;background:var(--navy)}
+button.warn{background:var(--warn)} button.stop{background:var(--stop)} button.ok{background:var(--ok)} button.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+#save{width:100%;font-size:1.05rem;padding:14px;margin-top:6px}
+#msg{margin-top:10px;font-weight:650}
+.small{font-size:.8rem;color:var(--muted)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="rvcc-logo.png" alt="RVCC logo"><div><div class="club">Raritan Valley Country Club</div><div class="sub">Conditions · Staff update</div></div></header>
+
+  <div class="card" id="login">
+    <h2>Enter passcode</h2>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Passcode">
+    <label for="who">Your name or role (shows as "Updated by")</label>
+    <input id="who" placeholder="e.g. Golf shop">
+    <p class="small">This phone will remember both. The passcode is checked by the server when you save.</p>
+    <button id="go" style="width:100%">Continue</button>
+  </div>
+
+  <div id="editor" class="hidden">
+    <div class="card">
+      <h2>Quick updates</h2>
+      <div class="quick">
+        <button class="warn" data-q="frost">Frost delay</button>
+        <button class="warn" data-q="delayed">Delayed opening</button>
+        <button class="warn" data-q="cartpath">Cart path only</button>
+        <button class="stop" data-q="closed">Course closed</button>
+        <button class="ok" data-q="open">Open, carts OK</button>
+        <button class="ghost" data-q="clear">Clear alert</button>
+      </div>
+      <p class="small">A quick button fills the form below. Check it, then press Save.</p>
+    </div>
+    <div class="card">
+      <h2>Conditions</h2>
+      <label for="f-alert">Alert banner (leave blank for none)</label><input id="f-alert">
+      <label for="f-course">Course</label><input id="f-course">
+      <label for="f-carts">Carts</label><input id="f-carts">
+      <div id="extra"></div>
+      <label for="f-note">Note to members</label><input id="f-note">
+      <label for="f-week">Maintenance this week (one per line)</label><textarea id="f-week"></textarea>
+      <button id="save">Save and publish</button>
+      <div id="msg"></div>
+      <p class="small"><a href="./">View the member page</a> · <a href="#" id="logout">Forget passcode on this phone</a></p>
+    </div>
+  </div>
+</div>
+<script>
+// Paste the Apps Script web app URL here (same one as in index.html).
+const API = 'https://script.google.com/macros/s/AKfycbzHI6TxvPUA2Uj7WuK6INjxectkcGRVtf8Gl66691t4BjJx6-VjDVb9ycHN71IG1Yc7/exec';
+const $=id=>document.getElementById(id);
+const BASE=['alert','course','carts','note','updated','this week'];
+let extras=[];
+function msg(t,c){$('msg').textContent=t;$('msg').style.color=c||'var(--navy)'}
+function timeIn(mins){const d=new Date(Date.now()+mins*60000);d.setMinutes(Math.round(d.getMinutes()/15)*15);return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+async function load(){
+  if(!API){msg('Not connected yet: the API link has not been added to this page.','var(--stop)');return}
+  const r=await fetch(API);const d=await r.json();const f={};const week=[];extras=[];
+  for(const[k,v]of d.pairs){const l=k.toLowerCase();if(l==='this week'){week.push(v);continue}if(BASE.includes(l))f[l]=v;else extras.push([k,v])}
+  $('f-alert').value=f.alert||'';$('f-course').value=f.course||'';$('f-carts').value=f.carts||'';$('f-note').value=f.note||'';$('f-week').value=week.join('\n');
+  $('extra').innerHTML=extras.map(([k,v],i)=>`<label for="x${i}">${k.replace(/[<>&]/g,'')}</label><input id="x${i}">`).join('');
+  extras.forEach(([k,v],i)=>$('x'+i).value=v);
+  msg(f.updated?'Last update: '+f.updated:'','var(--muted)');
+}
+const Q={
+  frost:()=>{$('f-alert').value='Frost delay. Tee times are on hold until about '+timeIn(90)+'. We will update when the course opens.';$('f-course').value='Frost delay'},
+  delayed:()=>{$('f-alert').value='Delayed opening. The course will open at about '+timeIn(60)+'.';$('f-course').value='Delayed opening'},
+  cartpath:()=>{$('f-carts').value='Cart path only'},
+  closed:()=>{$('f-alert').value='The course is closed today.';$('f-course').value='Closed';$('f-carts').value='No carts'},
+  open:()=>{$('f-alert').value='';$('f-course').value='Open';$('f-carts').value='Carts allowed'},
+  clear:()=>{$('f-alert').value='';if(/delay/i.test($('f-course').value))$('f-course').value='Open'}
+};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{Q[b.dataset.q]();msg('Filled in. Press Save to publish.')});
+$('go').onclick=()=>{if(!$('pass').value){$('pass').focus();return}localStorage.rvccPass=$('pass').value;localStorage.rvccWho=$('who').value;$('login').classList.add('hidden');$('editor').classList.remove('hidden');load().catch(()=>msg('Could not load current conditions.','var(--stop)'))};
+$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('rvccPass');location.reload()};
+$('save').onclick=async()=>{
+  const pairs=[['Alert',$('f-alert').value.trim()],['Course',$('f-course').value.trim()],['Carts',$('f-carts').value.trim()]];
+  extras.forEach(([k],i)=>pairs.push([k,$('x'+i).value.trim()]));
+  pairs.push(['Note',$('f-note').value.trim()]);
+  $('f-week').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(w=>pairs.push(['This week',w]));
+  msg('Saving…');$('save').disabled=true;
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({passcode:localStorage.rvccPass,by:localStorage.rvccWho||'',pairs})});
+    const d=await r.json();
+    if(d.ok)msg('Published. '+d.updated+'. Members see it right away.','var(--ok)');
+    else if(/passcode/i.test(d.error)){msg('Wrong passcode. Enter it again.','var(--stop)');localStorage.removeItem('rvccPass');setTimeout(()=>location.reload(),1500)}
+    else msg('Not saved: '+d.error,'var(--stop)');
+  }catch(e){msg('Not saved. Check your connection and try again.','var(--stop)')}
+  $('save').disabled=false;
+};
+if(localStorage.rvccPass){$('pass').value=localStorage.rvccPass;$('who').value=localStorage.rvccWho||'';$('go').click()}
+</script>
+</body>
+</html>

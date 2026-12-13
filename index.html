@@ -66,8 +66,9 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 function tone(v){v=v.toLowerCase();if(/closed|no carts/.test(v))return'stop';if(/delay|limited|path|restrict|partial/.test(v))return'warn';return''}
 function setPill(id,v){const el=document.getElementById(id);el.querySelector('.v').textContent=v||'–';const t=tone(v||'');if(t)el.classList.add(t)}
 // ===== SETTINGS =====
-// To let staff update from a Google Sheet: File > Share > Publish to web > choose the tab > CSV > Publish,
-// then paste that link between the quotes. Leave it empty to use conditions.txt instead.
+// API: the Google Apps Script web app link (staff update page writes there). Preferred.
+// SHEET_CSV: or a Google Sheet "Publish to web" CSV link. Leave both empty to use conditions.txt.
+const API = 'https://script.google.com/macros/s/AKfycbzHI6TxvPUA2Uj7WuK6INjxectkcGRVtf8Gl66691t4BjJx6-VjDVb9ycHN71IG1Yc7/exec';
 const SHEET_CSV = '';
 // ====================
 function parseCSV(t){const out=[];let row=[],f='',q=false;
@@ -97,7 +98,10 @@ function render(pairs){
   if(week.length)document.getElementById('week').innerHTML=week.map(w=>`<li>${esc(w)}</li>`).join('');
   else document.getElementById('week-card').style.display='none';
 }
-(SHEET_CSV
+const fromFile=()=>fetch('conditions.txt?'+Date.now()).then(r=>r.text()).then(fromText);
+(API
+  ? fetch(API).then(r=>r.json()).then(d=>{if(!d.ok)throw 0;return d.pairs}).catch(fromFile)
+  : SHEET_CSV
   ? fetch(SHEET_CSV+(SHEET_CSV.includes('?')?'&':'?')+'t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(fromSheet)
       .catch(()=>fetch('conditions.txt?'+Date.now()).then(r=>r.text()).then(fromText))
   : fetch('conditions.txt?'+Date.now()).then(r=>r.text()).then(fromText)
