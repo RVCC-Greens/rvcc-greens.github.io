@@ -9,24 +9,31 @@
 <style>
 :root{--navy:#262262;--gold:#D5CD8A;--gold-dark:#8C7F35;--linen:#F6F3EA;--ink:#22222E;--muted:#6A6A78;--line:#E3DFD2;--warn:#A9781B;--stop:#B3362E;--ok:#2E7D4F;--serif:"Bitstream Charter",Charter,Georgia,serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--linen);color:var(--ink);font:16px/1.45 Inter,"Helvetica Neue",Arial,sans-serif}
-.wrap{max-width:620px;margin:0 auto;padding:18px 14px 60px}
+body{margin:0;background:var(--linen);color:var(--ink);font:16px/1.4 Inter,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:16px 12px 120px}
 header{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
 header img{height:44px}
 .club{font-family:var(--serif);font-variant:small-caps;letter-spacing:.08em;color:var(--navy);font-size:1.15rem}
 .sub{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dark);font-weight:700}
-.card{background:#fff;border-radius:6px;padding:12px 16px;margin:14px 0;box-shadow:0 1px 2px rgba(38,34,98,.08)}
-h2{font-family:var(--serif);font-variant:small-caps;color:var(--navy);font-size:1.1rem;margin:2px 0 10px}
-label{display:block;font-weight:650;color:var(--navy);font-size:.9rem;margin:10px 0 3px}
-input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #cfcab9;border-radius:5px;background:#fff}
+.card{background:#fff;border-radius:8px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 2px rgba(38,34,98,.08)}
+h2{font-family:var(--serif);font-variant:small-caps;color:var(--navy);font-size:1.1rem;margin:2px 0 8px}
+.hint{font-size:.78rem;color:var(--muted);margin:-4px 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:inherit;font-size:.95rem;border:1.5px solid #cfcab9;background:#fff;color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer}
+.opt.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:650}
+.opt.on.warn{background:var(--warn);border-color:var(--warn)} .opt.on.stop{background:var(--stop);border-color:var(--stop)} .opt.on.ok{background:var(--ok);border-color:var(--ok)}
+.multi .opt.on::before{content:"✓ "}
+textarea,input{width:100%;font:inherit;padding:10px;border:1px solid #cfcab9;border-radius:6px;background:#fff}
 textarea{min-height:90px}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-button{font:inherit;font-weight:650;border:0;border-radius:6px;padding:12px;cursor:pointer;color:#fff;background:var(--navy)}
-button.warn{background:var(--warn)} button.stop{background:var(--stop)} button.ok{background:var(--ok)} button.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
-#save{width:100%;font-size:1.05rem;padding:14px;margin-top:6px}
-#msg{margin-top:10px;font-weight:650}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,243,234,.97);border-top:1px solid var(--line);padding:10px 12px}
+.bar .in{max-width:620px;margin:0 auto}
+button.main{width:100%;font:inherit;font-weight:700;font-size:1.05rem;border:0;border-radius:8px;padding:14px;color:#fff;background:var(--navy);cursor:pointer}
+button.main:disabled{opacity:.6}
+#msg{font-weight:650;font-size:.9rem;margin-bottom:6px;min-height:1.2em}
+.preview{background:var(--linen);border-left:3px solid var(--warn);padding:8px 10px;font-weight:600;font-size:.92rem}
 .small{font-size:.8rem;color:var(--muted)}
 .hidden{display:none}
+label.f{display:block;font-weight:650;color:var(--navy);font-size:.9rem;margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -34,84 +41,117 @@ button.warn{background:var(--warn)} button.stop{background:var(--stop)} button.o
   <header><img src="rvcc-logo.png" alt="RVCC logo"><div><div class="club">Raritan Valley Country Club</div><div class="sub">Conditions · Staff update</div></div></header>
 
   <div class="card" id="login">
-    <h2>Enter passcode</h2>
-    <input id="pass" type="password" autocomplete="current-password" placeholder="Passcode">
-    <label for="who">Your name or role (shows as "Updated by")</label>
-    <input id="who" placeholder="e.g. Golf shop">
-    <p class="small">This phone will remember both. The passcode is checked by the server when you save.</p>
-    <button id="go" style="width:100%">Continue</button>
+    <h2>Staff sign-in</h2>
+    <label class="f" for="pass">Passcode</label>
+    <input id="pass" type="password" inputmode="numeric" autocomplete="current-password">
+    <label class="f">Who is posting?</label>
+    <div class="opts" id="who-opts"></div>
+    <p class="small">This phone remembers both.</p>
+    <button class="main" id="go">Continue</button>
+    <div id="lmsg" style="margin-top:8px;font-weight:650;color:var(--stop)"></div>
   </div>
 
   <div id="editor" class="hidden">
+    <p class="small" id="last"></p>
+    <div id="groups"></div>
     <div class="card">
-      <h2>Quick updates</h2>
-      <div class="quick">
-        <button class="warn" data-q="frost">Frost delay</button>
-        <button class="warn" data-q="delayed">Delayed opening</button>
-        <button class="warn" data-q="cartpath">Cart path only</button>
-        <button class="stop" data-q="closed">Course closed</button>
-        <button class="ok" data-q="open">Open, carts OK</button>
-        <button class="ghost" data-q="clear">Clear alert</button>
-      </div>
-      <p class="small">A quick button fills the form below. Check it, then press Save.</p>
+      <h2>Other announcements</h2>
+      <p class="hint">Optional. Shown to members as a note. Leave blank for none.</p>
+      <textarea id="note" maxlength="400"></textarea>
     </div>
     <div class="card">
-      <h2>Conditions</h2>
-      <label for="f-alert">Alert banner (leave blank for none)</label><input id="f-alert">
-      <label for="f-course">Course</label><input id="f-course">
-      <label for="f-carts">Carts</label><input id="f-carts">
-      <div id="extra"></div>
-      <label for="f-note">Note to members</label><input id="f-note">
-      <label for="f-week">Maintenance this week (one per line)</label><textarea id="f-week"></textarea>
-      <button id="save">Save and publish</button>
-      <div id="msg"></div>
-      <p class="small"><a href="./">View the member page</a> · <a href="#" id="logout">Forget passcode on this phone</a></p>
+      <h2>Banner members will see</h2>
+      <div class="preview" id="preview"></div>
+      <p class="small"><a href="./">View the member page</a> · <a href="#" id="logout">Sign out on this phone</a></p>
     </div>
   </div>
 </div>
+<div class="bar hidden" id="bar"><div class="in"><div id="msg"></div><button class="main" id="save">Save and publish</button></div></div>
 <script>
-// Paste the Apps Script web app URL here (same one as in index.html).
 const API = 'https://script.google.com/macros/s/AKfycbzHI6TxvPUA2Uj7WuK6INjxectkcGRVtf8Gl66691t4BjJx6-VjDVb9ycHN71IG1Yc7/exec';
 const $=id=>document.getElementById(id);
-const BASE=['alert','course','carts','note','updated','this week'];
-let extras=[];
-function msg(t,c){$('msg').textContent=t;$('msg').style.color=c||'var(--navy)'}
-function timeIn(mins){const d=new Date(Date.now()+mins*60000);d.setMinutes(Math.round(d.getMinutes()/15)*15);return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
-async function load(){
-  if(!API){msg('Not connected yet: the API link has not been added to this page.','var(--stop)');return}
-  const r=await fetch(API);const d=await r.json();const f={};const week=[];extras=[];
-  for(const[k,v]of d.pairs){const l=k.toLowerCase();if(l==='this week'){week.push(v);continue}if(BASE.includes(l))f[l]=v;else extras.push([k,v])}
-  $('f-alert').value=f.alert||'';$('f-course').value=f.course||'';$('f-carts').value=f.carts||'';$('f-note').value=f.note||'';$('f-week').value=week.join('\n');
-  $('extra').innerHTML=extras.map(([k,v],i)=>`<label for="x${i}">${k.replace(/[<>&]/g,'')}</label><input id="x${i}">`).join('');
-  extras.forEach(([k,v],i)=>$('x'+i).value=v);
-  msg(f.updated?'Last update: '+f.updated:'','var(--muted)');
+const WHO=['Superintendent','Assistant superintendent','Golf shop','Head professional','Greens chair'];
+const TIMES=['8:00 AM','8:30 AM','9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','12:00 PM','To be announced'];
+// key: stored label. tone: colour when chosen. multi: pick several.
+const G=[
+ {key:'Course',title:'Course status',opts:[['Open','ok'],['Frost delay','warn'],['Delayed opening','warn'],['Front nine only','warn'],['Back nine only','warn'],['Closed','stop']]},
+ {key:'Opening',title:'Expected opening time',hint:'Only used for a frost delay or delayed opening.',opts:TIMES.map(t=>[t]),showIf:s=>/delay/i.test(s.Course||'')},
+ {key:'Carts',title:'Carts',opts:[['Carts allowed','ok'],['Cart path only','warn'],['90-degree rule','warn'],['Walking only','stop']]},
+ {key:'Greens',title:'Greens',opts:[['Regular greens'],['Some temporary greens'],['All temporary greens'],['Recovering from aeration'],['Closed']]},
+ {key:'Tees',title:'Tees',opts:[['Regular tees'],['Forward tees in play'],['Winter tees in play'],['Mats on some holes']]},
+ {key:'Bunkers',title:'Bunkers',opts:[['In play'],['Wet, ground under repair'],['Under renovation']]},
+ {key:'Practice range',title:'Practice range',opts:[['Grass tees'],['Mats only'],['Closed']]},
+ {key:'This week',title:'Maintenance this week',hint:'Tap all that apply.',multi:true,opts:[['Greens aeration'],['Fairway aeration'],['Topdressing'],['Verticutting'],['Fertilizer or spray application'],['Leaf cleanup'],['Tree work'],['Bunker work'],['Irrigation work'],['Drainage work'],['Course closed for maintenance']]}
+];
+let S={}, who=localStorage.rvccWho||'';
+function opt(text,on,tone,onclick){const b=document.createElement('button');b.type='button';b.className='opt'+(on?' on':'')+(tone?' '+tone:'');b.textContent=text;b.onclick=onclick;return b}
+function drawWho(){const w=$('who-opts');w.innerHTML='';WHO.forEach(n=>w.appendChild(opt(n,n===who,'',()=>{who=n;drawWho()})))}
+function draw(){
+  const box=$('groups');box.innerHTML='';
+  for(const g of G){
+    if(g.showIf&&!g.showIf(S))continue;
+    const c=document.createElement('div');c.className='card'+(g.multi?' multi':'');
+    c.innerHTML=`<h2>${g.title}</h2>`+(g.hint?`<p class="hint">${g.hint}</p>`:'');
+    const o=document.createElement('div');o.className='opts';
+    const cur=g.multi?(S[g.key]||[]):S[g.key];
+    const names=g.opts.map(x=>x[0]);
+    // keep any current value that is not one of the choices, so nothing is lost silently
+    const extra=g.multi?cur.filter(v=>!names.includes(v)):(cur&&!names.includes(cur)?[cur]:[]);
+    for(const[text,tone]of g.opts.concat(extra.map(v=>[v]))){
+      const on=g.multi?cur.includes(text):cur===text;
+      o.appendChild(opt(text,on,tone,()=>{
+        if(g.multi){const a=new Set(S[g.key]||[]);a.has(text)?a.delete(text):a.add(text);S[g.key]=[...a]}
+        else S[g.key]=(S[g.key]===text?'':text);
+        draw();
+      }));
+    }
+    c.appendChild(o);box.appendChild(c);
+  }
+  $('preview').textContent=alertText()||'No banner. The course status shows normally.';
 }
-const Q={
-  frost:()=>{$('f-alert').value='Frost delay. Tee times are on hold until about '+timeIn(90)+'. We will update when the course opens.';$('f-course').value='Frost delay'},
-  delayed:()=>{$('f-alert').value='Delayed opening. The course will open at about '+timeIn(60)+'.';$('f-course').value='Delayed opening'},
-  cartpath:()=>{$('f-carts').value='Cart path only'},
-  closed:()=>{$('f-alert').value='The course is closed today.';$('f-course').value='Closed';$('f-carts').value='No carts'},
-  open:()=>{$('f-alert').value='';$('f-course').value='Open';$('f-carts').value='Carts allowed'},
-  clear:()=>{$('f-alert').value='';if(/delay/i.test($('f-course').value))$('f-course').value='Open'}
+function alertText(){
+  const c=S.Course||'',t=S.Opening&&S.Opening!=='To be announced'?S.Opening:'';
+  if(c==='Frost delay')return 'Frost delay. '+(t?'Expected opening about '+t+'.':'Opening time to be announced.')+' Please stay off the course until it opens.';
+  if(c==='Delayed opening')return 'Delayed opening. '+(t?'Expected opening about '+t+'.':'Opening time to be announced.');
+  if(c==='Closed')return 'The course is closed today.';
+  if(c==='Front nine only'||c==='Back nine only')return c+' today.';
+  return '';
+}
+async function load(){
+  const d=await fetch(API).then(r=>r.json());S={'This week':[]};let upd='';
+  for(const[k,v]of d.pairs){if(k==='This week'){if(v&&v!=='Update me')S['This week'].push(v)}else if(k==='Updated')upd=v;else if(k==='Note')$('note').value=v;else if(v&&v!=='Update me')S[k]=v}
+  const m=(S.Course||'').match(/^(Frost delay|Delayed opening)(?:, opening about (.+))?$/);if(m){S.Course=m[1];S.Opening=m[2]||'To be announced'}
+  $('last').textContent=upd?'Last update: '+upd:'';draw();
+}
+async function post(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json())}
+$('go').onclick=async()=>{
+  const p=$('pass').value.trim();if(!p){$('pass').focus();return}if(!who){$('lmsg').textContent='Choose who is posting.';return}
+  $('go').disabled=true;$('lmsg').style.color='var(--muted)';$('lmsg').textContent='Checking…';
+  try{const d=await post({check:true,passcode:p});
+    if(!d.ok){$('lmsg').style.color='var(--stop)';$('lmsg').textContent='Wrong passcode.';localStorage.removeItem('rvccPass');$('go').disabled=false;return}
+    localStorage.rvccPass=p;localStorage.rvccWho=who;$('login').classList.add('hidden');$('editor').classList.remove('hidden');$('bar').classList.remove('hidden');
+    await load();
+  }catch(e){$('lmsg').style.color='var(--stop)';$('lmsg').textContent='Could not connect. Try again.'}
+  $('go').disabled=false;
 };
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{Q[b.dataset.q]();msg('Filled in. Press Save to publish.')});
-$('go').onclick=()=>{if(!$('pass').value){$('pass').focus();return}localStorage.rvccPass=$('pass').value;localStorage.rvccWho=$('who').value;$('login').classList.add('hidden');$('editor').classList.remove('hidden');load().catch(()=>msg('Could not load current conditions.','var(--stop)'))};
-$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('rvccPass');location.reload()};
+$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('rvccPass');localStorage.removeItem('rvccWho');location.reload()};
 $('save').onclick=async()=>{
-  const pairs=[['Alert',$('f-alert').value.trim()],['Course',$('f-course').value.trim()],['Carts',$('f-carts').value.trim()]];
-  extras.forEach(([k],i)=>pairs.push([k,$('x'+i).value.trim()]));
-  pairs.push(['Note',$('f-note').value.trim()]);
-  $('f-week').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(w=>pairs.push(['This week',w]));
-  msg('Saving…');$('save').disabled=true;
-  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({passcode:localStorage.rvccPass,by:localStorage.rvccWho||'',pairs})});
-    const d=await r.json();
-    if(d.ok)msg('Published. '+d.updated+'. Members see it right away.','var(--ok)');
-    else if(/passcode/i.test(d.error)){msg('Wrong passcode. Enter it again.','var(--stop)');localStorage.removeItem('rvccPass');setTimeout(()=>location.reload(),1500)}
-    else msg('Not saved: '+d.error,'var(--stop)');
-  }catch(e){msg('Not saved. Check your connection and try again.','var(--stop)')}
+  let course=S.Course||'';if(/delay/i.test(course)&&S.Opening&&S.Opening!=='To be announced')course+=', opening about '+S.Opening;
+  const pairs=[['Alert',alertText()],['Course',course],['Carts',S.Carts||'']];
+  for(const k of ['Greens','Tees','Bunkers','Practice range'])if(S[k])pairs.push([k,S[k]]);
+  for(const[k,v]of Object.entries(S))if(!['Course','Opening','Carts','Greens','Tees','Bunkers','Practice range','This week','Alert'].includes(k)&&v)pairs.push([k,v]);
+  const note=$('note').value.trim();if(note)pairs.push(['Note',note]);
+  (S['This week']||[]).forEach(w=>pairs.push(['This week',w]));
+  $('msg').style.color='var(--navy)';$('msg').textContent='Saving…';$('save').disabled=true;
+  try{const d=await post({passcode:localStorage.rvccPass,by:localStorage.rvccWho||'',pairs});
+    if(d.ok){$('msg').style.color='var(--ok)';$('msg').textContent='Published. '+d.updated+'.';$('last').textContent='Last update: '+d.updated}
+    else if(/passcode/i.test(d.error)){$('msg').style.color='var(--stop)';$('msg').textContent='The passcode has changed. Sign in again.';localStorage.removeItem('rvccPass');setTimeout(()=>location.reload(),1800)}
+    else{$('msg').style.color='var(--stop)';$('msg').textContent='Not saved: '+d.error}
+  }catch(e){$('msg').style.color='var(--stop)';$('msg').textContent='Not saved. Check your connection and try again.'}
   $('save').disabled=false;
 };
-if(localStorage.rvccPass){$('pass').value=localStorage.rvccPass;$('who').value=localStorage.rvccWho||'';$('go').click()}
+drawWho();
+if(localStorage.rvccPass){$('pass').value=localStorage.rvccPass;if(who)$('go').click()}
 </script>
 </body>
 </html>
