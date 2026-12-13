@@ -1,0 +1,18 @@
+# RVCC COURSE CONDITIONS
+# To update: change the words after each colon, then press "Commit changes".
+# Lines that start with # are notes for you and never show on the page.
+# Course status turns red if it says Closed, gold if it says Delay, Limited or Cart path, green otherwise.
+# Add a line "Alert: Frost delay until 9:30 AM" to show a big banner at the top. Delete it when the delay is over.
+
+Updated: Sunday, December 13, 2026
+Course: Open
+Carts: Check with the golf shop
+Walking: Welcome
+Greens: Update me
+Tees: Update me
+Practice range: Update me
+Frost: Frost delays are likely on cold mornings. Please wait for the all clear.
+Note: Please repair ball marks and stay off frosted turf.
+
+This week:
+- Update me
